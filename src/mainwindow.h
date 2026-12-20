@@ -7,9 +7,11 @@ class QCloseEvent;
 class QLabel;
 class QPlainTextEdit;
 class QSplitter;
+class QTabWidget;
 class QProgressDialog;
 class LocalPane;
 class RemotePane;
+class SerialConsoleWidget;
 class ZmodemWorker;
 
 class MainWindow : public QMainWindow
@@ -25,6 +27,7 @@ protected:
 private slots:
     void appendLog(const QString &message);
     void updateRemoteStatus(bool connected, const QString &description);
+    void updateConsoleStatus(bool connected, const QString &description);
     void startUpload();
     void startDownload();
     void cancelTransfer();
@@ -37,9 +40,11 @@ private:
     void startDownloadFrom(const QString &remoteFile, const QString &localDir);
     void launchTransfer(bool download, const QStringList &files, const QString &localDir,
                         const QString &remotePath);
+    QTabWidget *m_tabs = nullptr;
     QSplitter *m_splitter = nullptr;
     LocalPane *m_localPane = nullptr;
     RemotePane *m_remotePane = nullptr;
+    SerialConsoleWidget *m_consoleWidget = nullptr;
     QPlainTextEdit *m_log = nullptr;
     QLabel *m_localStatus = nullptr;
     QLabel *m_remoteStatus = nullptr;

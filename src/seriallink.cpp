@@ -5,6 +5,8 @@
 
 #include <QTimer>
 #else
+#include <QDir>
+#include <QFileInfo>
 #include <QSocketNotifier>
 
 #include <cerrno>
@@ -354,4 +356,58 @@ void SerialLink::fail(const QString &message)
 {
     emit errorOccurred(message);
     close();
+}
+
+QStringList SerialLink::availablePorts()
+{
+#ifdef Q_OS_WIN
+    return Win32SerialPort::availablePorts();
+#else
+    QStringList result;
+
+    const QDir dev(QStringLiteral("/dev"));
+    const QStringList patterns = { QStringLiteral("ttyACM*"), QStringLiteral("ttyUSB*") };
+    for (const QString &pattern : patterns) {
+        const QFileInfoList entries = dev.entryInfoList(QStringList() << pattern,
+                                                        QDir::System | QDir::Files,
+                                                        QDir::Name);
+        for (const QFileInfo &entry : entries) {
+            const QString path = entry.absoluteFilePath();
+            if (!result.contains(path))
+                result.append(path);
+        }
+    }
+
+    const QDir byId(QStringLiteral("/dev/serial/by-id"));
+    const QFileInfoList links = byId.entryInfoList(QDir::Files | QDir::System | QDir::NoDotAndDotDot,
+                                                  QDir::Name);
+    for (const QFileInfo &link : links) {
+        const QString path = link.absoluteFilePath();
+        if (!result.contains(path))
+            result.append(path);
+    }
+
+    return result;
+#endif
+}
+
+QString SerialLink::defaultPort()
+{
+#ifdef Q_OS_WIN
+    return Win32SerialPort::defaultPort();
+#else
+    return QStringLiteral("/dev/ttyACM0");
+#endif
+}
+
+QStringList SerialLink::standardBaudRates()
+{
+    return { QStringLiteral("921600"),
+             QStringLiteral("460800"),
+             QStringLiteral("230400"),
+             QStringLiteral("115200"),
+             QStringLiteral("57600"),
+             QStringLiteral("38400"),
+             QStringLiteral("19200"),
+             QStringLiteral("9600") };
 }

@@ -30,6 +30,7 @@ public:
 
     QString currentPort() const;
     int currentBaud() const;
+    bool isConnected() const;
     QString currentRemotePath() const;
     int currentDriveType() const;
     QStringList selectedRemoteFiles() const;
@@ -53,6 +54,7 @@ public slots:
     void repairSystemDrive();         // SYSFSCK REPAIR（S: の FAT12 を修復）
 
 signals:
+    void beforeConnectRequested(const QString &port);
     void connectionStateChanged(bool connected, const QString &description);
     void logMessage(const QString &message);
     void uploadRequested();

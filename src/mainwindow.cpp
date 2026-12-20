@@ -3,6 +3,7 @@
 #include "localpane.h"
 #include "remotefs.h"
 #include "remotepane.h"
+#include "serialconsole.h"
 #include "uploadsplit.h"
 #include "zmodemworker.h"
 
@@ -23,6 +24,7 @@
 #include <QSettings>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QTabWidget>
 #include <QThread>
 #include <QTime>
 #include <QTimer>
@@ -48,6 +50,9 @@ MainWindow::MainWindow(QWidget *parent)
     const QByteArray dockState = settings.value(QStringLiteral("window/dock")).toByteArray();
     if (!dockState.isEmpty())
         restoreState(dockState);
+    const int activeTab = settings.value(QStringLiteral("window/activeTab"), 0).toInt();
+    if (activeTab >= 0 && activeTab < m_tabs->count())
+        m_tabs->setCurrentIndex(activeTab);
 
     m_localStatus->setText(tr("ローカル: %1").arg(m_localPane->currentPath()));
     m_remoteStatus->setText(tr("リモート: 未接続"));
@@ -60,6 +65,7 @@ void MainWindow::buildUi()
 {
     m_localPane = new LocalPane(this);
     m_remotePane = new RemotePane(this);
+    m_consoleWidget = new SerialConsoleWidget(this);
 
     m_splitter = new QSplitter(Qt::Horizontal, this);
     m_splitter->setChildrenCollapsible(false);
@@ -69,7 +75,17 @@ void MainWindow::buildUi()
     m_splitter->setStretchFactor(0, 1);
     m_splitter->setStretchFactor(1, 1);
     m_splitter->setSizes({ 620, 620 });
-    setCentralWidget(m_splitter);
+
+    m_tabs = new QTabWidget(this);
+    m_tabs->setDocumentMode(true);
+    m_tabs->addTab(m_splitter, tr("ファイラー"));
+    m_tabs->addTab(m_consoleWidget, tr("シリアルコンソール"));
+    setCentralWidget(m_tabs);
+
+    connect(m_tabs, &QTabWidget::currentChanged, this, [this](int index) {
+        if (index == 1)
+            m_consoleWidget->focusTerminal();
+    });
 
     auto *logDock = new QDockWidget(tr("シリアルログ"), this);
     logDock->setObjectName(QStringLiteral("serialLogDock"));
@@ -91,6 +107,15 @@ void MainWindow::buildUi()
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
 
     auto *viewMenu = menuBar()->addMenu(tr("表示(&V)"));
+    auto *filerTabAction = viewMenu->addAction(tr("ファイラータブ(&1)"));
+    filerTabAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_1));
+    connect(filerTabAction, &QAction::triggered, this, [this] { m_tabs->setCurrentIndex(0); });
+
+    auto *consoleTabAction = viewMenu->addAction(tr("シリアルコンソールタブ(&2)"));
+    consoleTabAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_2));
+    connect(consoleTabAction, &QAction::triggered, this, [this] { m_tabs->setCurrentIndex(1); });
+
+    viewMenu->addSeparator();
     QAction *logAction = logDock->toggleViewAction();
     logAction->setText(tr("シリアルログ"));
     logAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+L")));
@@ -100,8 +125,11 @@ void MainWindow::buildUi()
     auto *connectAction = remoteMenu->addAction(tr("接続/切断(&C)"));
     connectAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+C")));
     connect(connectAction, &QAction::triggered, this, [this] {
-        if (!m_transfer)
+        if (m_tabs->currentIndex() == 1) {
+            m_consoleWidget->toggleConnection();
+        } else if (!m_transfer) {
             m_remotePane->toggleConnection();
+        }
     });
 
     auto *refreshLocalAction = remoteMenu->addAction(tr("ファイル一覧更新(ホスト)(&H)"));
@@ -140,6 +168,21 @@ void MainWindow::buildUi()
     });
     connect(m_remotePane, &RemotePane::logMessage, this, &MainWindow::appendLog);
     connect(m_remotePane, &RemotePane::connectionStateChanged, this, &MainWindow::updateRemoteStatus);
+    connect(m_remotePane, &RemotePane::beforeConnectRequested, this, [this](const QString &port) {
+        if (m_consoleWidget->isConnected() && m_consoleWidget->currentPort() == port) {
+            appendLog(tr("シリアルコンソールの接続を切断してファイラーへ切り替えます (%1)").arg(port));
+            m_consoleWidget->disconnectConsole();
+        }
+    });
+    connect(m_consoleWidget, &SerialConsoleWidget::logMessage, this, &MainWindow::appendLog);
+    connect(m_consoleWidget, &SerialConsoleWidget::connectionStateChanged,
+            this, &MainWindow::updateConsoleStatus);
+    connect(m_consoleWidget, &SerialConsoleWidget::beforeConnectRequested, this, [this](const QString &port) {
+        if (m_remotePane->isConnected() && m_remotePane->currentPort() == port) {
+            appendLog(tr("ファイラーの接続を切断してシリアルコンソールへ切り替えます (%1)").arg(port));
+            m_remotePane->disconnectRemote();
+        }
+    });
     connect(m_remotePane, &RemotePane::uploadRequested, this, &MainWindow::startUpload);
     connect(m_remotePane, &RemotePane::downloadRequested, this, &MainWindow::startDownload);
     connect(m_remotePane, &RemotePane::localFilesDropped, this, [this](const QStringList &files) {
@@ -168,6 +211,12 @@ void MainWindow::updateRemoteStatus(bool connected, const QString &description)
 {
     m_remoteStatus->setText(connected ? tr("リモート: 接続済み (%1)").arg(description)
                                       : tr("リモート: %1").arg(description));
+}
+
+void MainWindow::updateConsoleStatus(bool connected, const QString &description)
+{
+    m_remoteStatus->setText(connected ? tr("コンソール: 接続済み (%1)").arg(description)
+                                      : tr("コンソール: %1").arg(description));
 }
 
 namespace {
@@ -304,6 +353,10 @@ void MainWindow::launchTransfer(bool download, const QStringList &files, const Q
     m_transferRefreshPath = download ? remoteParentPath(remotePath) : remotePath;
 
     m_remotePane->disconnectRemote();
+    if (m_consoleWidget->isConnected() && m_consoleWidget->currentPort() == port) {
+        appendLog(tr("ZMODEM 転送のためシリアルコンソールを切断します (%1)").arg(port));
+        m_consoleWidget->disconnectConsole();
+    }
 
     m_transferProgressBaseText = download
         ? tr("ダウンロード中:\n%1\n→ %2").arg(remotePath, localDir)
@@ -435,9 +488,12 @@ void MainWindow::closeEvent(QCloseEvent *event)
     }
 
     m_remotePane->saveSettings();
+    m_consoleWidget->saveSettings();
+    m_consoleWidget->disconnectConsole();
     QSettings settings;
     settings.setValue(QStringLiteral("window/geometry"), saveGeometry());
     settings.setValue(QStringLiteral("window/splitter"), m_splitter->saveState());
     settings.setValue(QStringLiteral("window/dock"), saveState());
+    settings.setValue(QStringLiteral("window/activeTab"), m_tabs->currentIndex());
     QMainWindow::closeEvent(event);
 }

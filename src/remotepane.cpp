@@ -5,10 +5,6 @@
 #include "seriallink.h"
 #include "transfermime.h"
 
-#ifdef Q_OS_WIN
-#include "win32serial.h"
-#endif
-
 #include <QApplication>
 #include <QComboBox>
 #include <QDateTime>
@@ -107,48 +103,6 @@ private:
 
     bool m_descending = false;
 };
-
-QStringList scanSerialPorts()
-{
-#ifdef Q_OS_WIN
-    return Win32SerialPort::availablePorts();
-#else
-    QStringList result;
-
-    const QDir dev(QStringLiteral("/dev"));
-    const QStringList patterns = { QStringLiteral("ttyACM*"), QStringLiteral("ttyUSB*") };
-    for (const QString &pattern : patterns) {
-        const QFileInfoList entries = dev.entryInfoList(QStringList() << pattern,
-                                                        QDir::System | QDir::Files,
-                                                        QDir::Name);
-        for (const QFileInfo &entry : entries) {
-            const QString path = entry.absoluteFilePath();
-            if (!result.contains(path))
-                result.append(path);
-        }
-    }
-
-    const QDir byId(QStringLiteral("/dev/serial/by-id"));
-    const QFileInfoList links = byId.entryInfoList(QDir::Files | QDir::System | QDir::NoDotAndDotDot,
-                                                  QDir::Name);
-    for (const QFileInfo &link : links) {
-        const QString path = link.absoluteFilePath();
-        if (!result.contains(path))
-            result.append(path);
-    }
-
-    return result;
-#endif
-}
-
-QString defaultSerialPort()
-{
-#ifdef Q_OS_WIN
-    return Win32SerialPort::defaultPort();
-#else
-    return QStringLiteral("/dev/ttyACM0");
-#endif
-}
 
 QString driveTypeText(const RemoteDrive &drive)
 {
@@ -371,21 +325,14 @@ void RemotePane::buildUi()
     m_portCombo->setEditable(true);
     m_portCombo->setInsertPolicy(QComboBox::NoInsert);
     m_portCombo->setMinimumWidth(190);
-    m_portCombo->setToolTip(tr("デバッグプローブの UART ブリッジ（既定 %1）").arg(defaultSerialPort()));
+    m_portCombo->setToolTip(tr("デバッグプローブの UART ブリッジ（既定 %1）").arg(SerialLink::defaultPort()));
 
     m_scanButton = new QToolButton(this);
     m_scanButton->setText(tr("再検索"));
     m_scanButton->setToolTip(tr("シリアルポートを探し直す"));
 
     m_baudCombo = new QComboBox(this);
-    m_baudCombo->addItems({ QStringLiteral("921600"),
-                            QStringLiteral("460800"),
-                            QStringLiteral("230400"),
-                            QStringLiteral("115200"),
-                            QStringLiteral("57600"),
-                            QStringLiteral("38400"),
-                            QStringLiteral("19200"),
-                            QStringLiteral("9600") });
+    m_baudCombo->addItems(SerialLink::standardBaudRates());
     m_baudCombo->setToolTip(tr("sgnano のコンソールは 921600 baud"));
 
     m_connectButton = new QPushButton(tr("接続"), this);
@@ -566,7 +513,7 @@ void RemotePane::refreshPorts()
         return;
 
     const QString current = m_portCombo->currentText().trimmed();
-    const QStringList ports = scanSerialPorts();
+    const QStringList ports = SerialLink::availablePorts();
 
     m_portCombo->blockSignals(true);
     m_portCombo->clear();
@@ -574,14 +521,14 @@ void RemotePane::refreshPorts()
     if (!current.isEmpty())
         m_portCombo->setCurrentText(current);
     else if (m_portCombo->count() == 0)
-        m_portCombo->setCurrentText(defaultSerialPort());
+        m_portCombo->setCurrentText(SerialLink::defaultPort());
     m_portCombo->blockSignals(false);
 
     if (m_portCombo->currentText().isEmpty())
-        m_portCombo->setCurrentText(defaultSerialPort());
+        m_portCombo->setCurrentText(SerialLink::defaultPort());
 
     emit logMessage(tr("シリアルポート: %1").arg(
-        ports.isEmpty() ? tr("見つかりません（既定 %1）").arg(defaultSerialPort())
+        ports.isEmpty() ? tr("見つかりません（既定 %1）").arg(SerialLink::defaultPort())
                         : ports.join(QStringLiteral(", "))));
 }
 
@@ -595,6 +542,11 @@ int RemotePane::currentBaud() const
     bool ok = false;
     const int baud = m_baudCombo->currentText().toInt(&ok);
     return ok ? baud : 921600;
+}
+
+bool RemotePane::isConnected() const
+{
+    return m_link->isOpen();
 }
 
 int RemotePane::currentDriveType() const
@@ -635,6 +587,8 @@ void RemotePane::toggleConnection()
         emit logMessage(tr("接続先またはボーレートが正しくありません"));
         return;
     }
+
+    emit beforeConnectRequested(port);
 
     QString error;
     emit logMessage(tr("接続しています: %1 @ %2").arg(port).arg(baud));

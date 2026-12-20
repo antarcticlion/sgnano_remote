@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 #ifdef Q_OS_WIN
 #include <QMutex>
@@ -30,6 +31,10 @@ public:
     qint64 bytesToWrite() const;
 
     qint64 write(const QByteArray &data);
+
+    static QStringList availablePorts();
+    static QString defaultPort();
+    static QStringList standardBaudRates();
 
 signals:
     void opened(const QString &port, int baud);

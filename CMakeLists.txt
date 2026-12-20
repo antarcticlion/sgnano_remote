@@ -16,6 +16,8 @@ set(SGNANO_REMOTE_SOURCES
     src/main.cpp
     src/mainwindow.cpp
     src/mainwindow.h
+    src/embfont16loader.cpp
+    src/embfont16loader.h
     src/localpane.cpp
     src/localpane.h
     src/remotepane.cpp
@@ -26,8 +28,14 @@ set(SGNANO_REMOTE_SOURCES
     src/remotefs.h
     src/remoteprotocol.cpp
     src/remoteprotocol.h
+    src/serialconsole.cpp
+    src/serialconsole.h
     src/seriallink.cpp
     src/seriallink.h
+    src/terminalbuffer.cpp
+    src/terminalbuffer.h
+    src/terminalwidget.cpp
+    src/terminalwidget.h
     src/transfermime.h
     src/uploadsplit.cpp
     src/uploadsplit.h
@@ -149,4 +157,26 @@ if(BUILD_TESTING)
 
     add_test(NAME sgnano_remote_uploadsplit_selftest COMMAND sgnano_remote_uploadsplit_selftest)
     set_tests_properties(sgnano_remote_uploadsplit_selftest PROPERTIES TIMEOUT 60)
+
+    # 試し: VT220 端末エミュレータと EmbFont16 ローダー
+    add_executable(sgnano_remote_terminal_selftest
+        tests/terminal_selftest.cpp
+        src/embfont16loader.cpp
+        src/embfont16loader.h
+        src/terminalbuffer.cpp
+        src/terminalbuffer.h
+    )
+    target_link_libraries(sgnano_remote_terminal_selftest PRIVATE Qt6::Core)
+    target_include_directories(sgnano_remote_terminal_selftest PRIVATE src)
+    if(MSVC)
+        target_compile_options(sgnano_remote_terminal_selftest PRIVATE /W4)
+    else()
+        target_compile_options(sgnano_remote_terminal_selftest PRIVATE -Wall -Wextra -Wpedantic)
+        if(WIN32)
+            target_link_options(sgnano_remote_terminal_selftest PRIVATE -static-libgcc -static-libstdc++)
+        endif()
+    endif()
+
+    add_test(NAME sgnano_remote_terminal_selftest COMMAND sgnano_remote_terminal_selftest)
+    set_tests_properties(sgnano_remote_terminal_selftest PROPERTIES TIMEOUT 30)
 endif()
