@@ -2,10 +2,10 @@
 
 ![sgnano_remote のアイコン](resources/icons/sgnano_remote_256.png)
 
-**sgnano_remote** は、自作パソコン **sgnano** のファイルを PC から管理するためのデスクトップアプリです。
+**sgnano_remote** は、自作パソコン **[`sgnano`](https://github.com/antarcticlion/sgnano)** およびヘッドレス構成 **sgcore**（RP2350A / RP2350B / RP2354）のファイル管理とシリアルコンソール操作を PC から行うためのデスクトップアプリです。
 
-sgnano は、Raspberry Pi RP2350B を使った自作のビデオコンソールです。VGA 画面、USB キーボード・マウス、USB ストレージ、音源、ファイル管理などを備えています。
-このアプリは、PC と sgnano を **UART（シリアルポート）** でつなぎ、PC 側のファイルと sgnano 側のファイルを 2 画面で並べて操作できるようにします。
+sgnano は、Raspberry Pi RP2350B を使った自作のパーソナルコンピュータです（最新リリース: **[`alpha4-2026.12`](https://github.com/antarcticlion/sgnano/releases/tag/alpha4-2026.12)**）。α4 からは、画面・音・MIDI を省き 2 コア SMP とシリアルシェルに特化した **sgcore**（通常版 2.5 MB 枠 / 言語無し軽量版 1.0 MB 枠の計 4 種 UF2）も公開されています。
+このアプリは、PC と sgnano / sgcore を **UART（シリアルポート）** でつなぎ、2 画面リモートファイラーと VT220 + EmbFont16 シリアルコンソールを 1 ウィンドウ内でタブ切り替えして操作できます。
 
 - 左側: PC のファイル
 - 右側: sgnano のファイル
@@ -37,8 +37,8 @@ Windows 10/11 x64 と Linux で動きます。Windows 用には、管理者権�
 - **大きなファイル**
   - 4 MB を越えるダウンロードは、sgnano が送りながら機器から読むため、そのまま受け取れます。
   - 4 MB を越えるアップロードは、PC 側で自動的に分割して送り、sgnano 側で結合します。
-- **sgnano の内蔵フラッシュ S: に対応**
-  - S: は 4 MB の FAT12 です。
+- **sgnano / sgcore の内蔵フラッシュ S: に対応**
+  - 本流 `sgnano` の `S:` は 4 MB、`sgcore` の `S:` はファーム領域（通常 2.5 MB / 言語無し 1.0 MB）を除く残余フラッシュ全体（FAT12）です。
   - `SystemSettings`、`SystemFiles`、`SystemLogs` はシステムのフォルダで、削除・名前の変更はできません。
   - ルートの `bin`、`sbin` はシステムのフォルダではないため、このアプリでも保護しません。
   - S: の FAT12 を検査・修復できます。
@@ -53,14 +53,15 @@ Windows 10/11 x64 と Linux で動きます。Windows 用には、管理者権�
 
 ## 必要なもの
 
-### sgnano 側
+### sgnano / sgcore 側
 
-- sgnano 本体（RP2350B ボード）
-- 遠隔コマンドに対応したファームウェア
+- **sgnano 本体**（RP2350B ボード）または **sgcore 動作ボード**（RP2350A / RP2350B / RP2354、PSRAM なし SRAM 単体構成を含む）
+- 遠隔コマンドに対応したファームウェア（[`alpha4-2026.12`](https://github.com/antarcticlion/sgnano/releases/tag/alpha4-2026.12) 以降を推奨）
 - PC とつなぐための UART
   - Raspberry Pi Debug Probe などの USB シリアル変換
   - ボーレートは既定で **921600**
-- sgnano が **ファイラー画面**（ファイル一覧）を表示していること
+  - ピン: `sgnano` / `sgcore` (RP2350B) は UART0 `GP44`(TX)/`GP45`(RX)、`sgcore` (RP2350A) は UART1 `GP26`(TX)/`GP27`(RX)
+- ファイラータブ接続時は、本流 `sgnano` が **ファイラー画面**（ファイル一覧）を表示していること（`sgcore` ではシリアルシェル待機状態からそのまま接続できます）
   - Doom や Ruby などのプログラムが動いている間は、遠隔コマンドを受け付けないことがあります。
 
 ### PC 側
@@ -461,6 +462,17 @@ S: は読み取りだけを確認します。
 - インストーラが未署名のためです
 - 「詳細情報」→「実行」で進めます
 - 配布時にコード署名を追加することもできます
+
+---
+
+## 関連プロジェクト
+
+| リポジトリ | 内容 | ライセンス |
+|---|---|---|
+| [`antarcticlion/sgnano`](https://github.com/antarcticlion/sgnano) | `sgnano` 本体およびヘッドレス構成 `sgcore`（[`alpha4-2026.12`](https://github.com/antarcticlion/sgnano/releases/tag/alpha4-2026.12)） | MIT（ファームソース・SDK・見本）ほか |
+| [`antarcticlion/EmbFont16`](https://github.com/antarcticlion/EmbFont16) | シリアルコンソールタブで使用するフォント ROM 形式・ビルダー（v2.0、57,404 字） | MIT |
+| [`antarcticlion/M33BEATOS`](https://github.com/antarcticlion/M33BEATOS) | RP2350 専用リアルタイム OS（1 コア / 2 コア SMP、`sgcore` のカーネル） | MIT |
+| [`antarcticlion/mculink`](https://github.com/antarcticlion/mculink) | MCU 間非同期全二重 SPI / PIO リンク層ライブラリ（`sgnano` / `sgcore` ABI 5.51） | MIT |
 
 ---
 

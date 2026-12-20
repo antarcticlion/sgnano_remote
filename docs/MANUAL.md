@@ -1,6 +1,6 @@
 # sgnano_remote 取扱説明書
 
-`sgnano_remote` は、RP2350B パーソナルコンピュータ **sgnano** およびヘッドレス構成 **sgcore** を PC から操作するための、Qt6 ベースのクロスプラットフォーム（Linux / Windows）デスクトップアプリケーションです。
+`sgnano_remote` は、RP2350B パーソナルコンピュータ **sgnano** およびヘッドレス構成 **sgcore**（RP2350A / RP2350B / RP2354、[`alpha4-2026.12`](https://github.com/antarcticlion/sgnano/releases/tag/alpha4-2026.12) 以降の通常版 2.5 MB 枠・言語無し軽量版 1.0 MB 枠の 4 種 UF2 対応）を PC から操作するための、Qt6 ベースのクロスプラットフォーム（Linux / Windows）デスクトップアプリケーションです。
 
 1 つのウィンドウ内で **リモートファイラー** と **VT220 + EmbFont16 シリアルコンソール** をタブ切り替えで利用でき、ファイル管理・ZMODEM 転送・対話シェルの操作をシームレスに行えます。
 
@@ -25,7 +25,7 @@
 |---|---|
 | 対応 OS | Linux（x86_64 / ARM64、WSLg 含む）、Windows 10 / 11 (x64) |
 | 依存ライブラリ | Qt6 Widgets（6.2 以上）。`Qt6::SerialPort` は不要（自前 POSIX / Win32 実装） |
-| 接続インターフェース | USB-UART ブリッジ（デバッグプローブ経由、既定 **921600 baud, 8N1**） |
+| 接続インターフェース | USB-UART ブリッジ（デバッグプローブ経由、既定 **921600 baud, 8N1**。RP2350B: UART0 GP44/GP45、RP2350A: UART1 GP26/GP27） |
 | フォントファイル | `EmbFont16Uni.bin` / `EmbFont16.bin` / `EmbFont16JP.bin`（任意、未配置時はシステム等幅へフォールバック） |
 
 ### Linux でのビルドとテスト
