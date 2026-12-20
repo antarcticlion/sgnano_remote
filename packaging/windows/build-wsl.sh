@@ -11,7 +11,7 @@ QT_DIR=${QT_DIR:-"$HOME/Qt/6.2.4/mingw_64"}
 QT_HOST_PATH=${QT_HOST_PATH:-/usr/lib/x86_64-linux-gnu/cmake}
 BUILD_DIR=${BUILD_DIR:-"$ROOT/build-windows"}
 STAGE_DIR="$BUILD_DIR/stage"
-VERSION=${VERSION:-0.1.0}
+VERSION=${VERSION:-0.2.0}
 # Qt の Windows DLL は GCC 11.2 でビルドされている。アプリ側は CMake で
 # libstdc++/libgcc を静的に結ぶので、WSL の MinGW（GCC 10 でも可）で組める。
 # MINGW_BIN を指定すると、その bin を先に使う。

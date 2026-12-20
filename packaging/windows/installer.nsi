@@ -9,7 +9,7 @@ Unicode true
 !include "x64.nsh"
 
 !ifndef VERSION
-    !define VERSION "0.1.0"
+    !define VERSION "0.2.0"
 !endif
 !ifndef STAGE
     !define STAGE "..\..\build-windows\stage"

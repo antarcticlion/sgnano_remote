@@ -13,6 +13,9 @@ sgnano は、Raspberry Pi RP2350B を使った自作のビデオコンソール�
 - フォルダの作成・名前の変更・削除
 - sgnano の中でのコピー・分割・結合
 - 内蔵フラッシュ **S:** の検査・修復
+- **シリアルコンソールタブ**（v0.2.0〜: VT220 基準 + EmbFont16 + 実機アトリビュート描画、`sgcore` / `sgnano` 対話操作）
+
+詳しい使い方は [docs/MANUAL.md](docs/MANUAL.md)（PDF 版: [docs/MANUAL.pdf](docs/MANUAL.pdf)）も参照してください。
 
 Windows 10/11 x64 と Linux で動きます。Windows 用には、管理者権限が不要な per-user インストーラを用意しています。
 

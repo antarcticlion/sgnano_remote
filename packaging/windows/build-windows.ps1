@@ -1,4 +1,4 @@
-# sgnano_remote の Windows ビルド + NSIS インストーラ（2026-11-15）
+﻿# sgnano_remote の Windows ビルド + NSIS インストーラ（2026-11-15）
 # Windows 10/11 x64、Qt 6.2 以降（MinGW または MSVC）向け。
 #
 # 例:
@@ -12,7 +12,7 @@ param(
     [string]$MinGWPath = "C:\Qt\Tools\mingw1120_64\bin",
     [string]$BuildDir = "",
     [string]$Generator = "Ninja",
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.2.0",
     [switch]$SkipInstaller
 )
 
